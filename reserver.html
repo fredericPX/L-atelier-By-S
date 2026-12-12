@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Réserver · L'atelier by S.</title>
+<meta name="theme-color" content="#141615">
+<meta name="description" content="Réservez votre rendez-vous coiffure à L'atelier by S., Sainte-Marie.">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+:root{
+  --bg:#141615; --surface:#1E2120; --sunk:#272B29; --fg:#F0F0EC; --muted:#A3ABA7; --line:#343937;
+  --green:#2F6B57; --red:#A3283B; --red-soft:#3D1E24; --red-text:#E37888; --green-soft:#1F3A31; --silver:#C9CFCC; --ok:#6CC596;
+  --f-display:"Young Serif", Georgia, serif; --f-body:"Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.45}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.app{max-width:560px;margin:0 auto;padding:12px max(16px,env(safe-area-inset-left)) calc(110px + env(safe-area-inset-bottom))}
+header{padding:8px 0 14px;border-bottom:2px solid var(--red);margin-bottom:18px}
+.brand{font-family:var(--f-display);font-size:26px;color:var(--silver);line-height:1.1}
+.brand+p{margin:4px 0 0;color:var(--muted);font-size:13px}
+h1{font-family:var(--f-display);font-weight:400;font-size:24px;margin:0 0 4px}
+h2{font-family:var(--f-display);font-weight:400;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:#fff;background:var(--green);border-radius:8px 99px 99px 8px;padding:7px 14px;margin:22px 0 10px}
+.sub{color:var(--muted);margin:0 0 14px}
+.steps{display:flex;gap:6px;margin-bottom:16px}
+.steps i{flex:1;height:4px;border-radius:4px;background:var(--line)}
+.steps i.on{background:var(--red)}
+.stack{display:flex;flex-direction:column;gap:8px}
+.row{display:flex;align-items:center;gap:10px}
+.grow{flex:1;min-width:0}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag{font-size:12px;color:var(--muted);display:block}
+.svc{display:flex;align-items:center;gap:12px;text-align:left;width:100%;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.svc[aria-pressed=true]{border-color:var(--red);background:var(--red-soft)}
+.svc .ck{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);flex:none;display:grid;place-items:center;font-size:13px;font-weight:700}
+.svc[aria-pressed=true] .ck{background:var(--red);border-color:var(--red)}
+.days{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory}
+.day{flex:none;width:58px;scroll-snap-align:start;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 0;text-align:center}
+.day small{display:block;font-size:11px;color:var(--muted);text-transform:capitalize}
+.day b{font-size:18px}
+.day[aria-pressed=true]{background:var(--green);border-color:var(--green)}
+.day[aria-pressed=true] small{color:#fff}
+.day:disabled{opacity:.35;cursor:default}
+.slots{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.slot{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 0;font-weight:600}
+.slot[aria-pressed=true]{background:var(--green);border-color:var(--green)}
+.empty{color:var(--muted);text-align:center;padding:18px;border:1px dashed var(--line);border-radius:12px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);font-weight:500}
+input,textarea{background:var(--sunk);border:1px solid var(--line);border-radius:10px;padding:11px 12px;width:100%}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.line{display:flex;gap:10px;padding:4px 0}
+.line.tot{border-top:1px solid var(--line);margin-top:6px;padding-top:10px;font-weight:700}
+.note{font-size:12px;color:var(--muted)}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:14px;font-weight:700;width:100%}
+.btn.pri{background:var(--green);border-color:var(--green);color:#fff}
+.btn:disabled{opacity:.45;cursor:default}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+.bar .in{max-width:560px;margin:0 auto;display:flex;gap:10px;align-items:center}
+.bar .sum{flex:1;min-width:0;font-size:13px;color:var(--muted)}
+.bar .sum b{display:block;color:var(--fg);font-size:16px}
+.bar .btn{width:auto;padding:13px 22px}
+.back{background:none;border:0;color:var(--muted);padding:0;margin-bottom:10px;font-weight:600}
+.ok{width:64px;height:64px;border-radius:50%;background:var(--green-soft);color:var(--ok);display:grid;place-items:center;font-size:32px;margin:20px auto 12px}
+.err{background:var(--red-soft);color:var(--red-text);border-radius:10px;padding:10px 12px;font-size:14px}
+.demo{font-size:12px;color:var(--red-text);border:1px dashed currentColor;border-radius:10px;padding:8px 10px;margin-bottom:14px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header><div class="brand">L'atelier <i>by S.</i></div><p>Coiffure · Sainte-Marie, secteur Duparc</p></header>
+  <main id="v"><p class="sub">Chargement…</p></main>
+</div>
+<div class="bar" id="bar" hidden><div class="in"><div class="sum" id="barSum"></div><button class="btn pri" id="barBtn">Continuer</button></div></div>
+
+<script src="booking-config.js"></script>
+<script src="booking.js"></script>
+<script>
+(function(){
+const B=window.AtelierBooking, V=document.getElementById('v'), bar=document.getElementById('bar');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtE=n=>(Math.round(n*100)/100).toLocaleString('fr-FR',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2})+' €';
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const dLong=s=>new Date(s+'T12:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+const hh=t=>t.replace(':','h');
+let cat=null, busy=[], step=1, sel=[], day='', time='', who={first:'',last:'',tel:'',email:'',note:''}, sending=false, err='';
+const CATS=()=>[...new Set(cat.services.map(s=>s.cat))];
+const picked=()=>sel.map(id=>cat.services.find(s=>s.id===id)).filter(Boolean);
+const dur=()=>picked().reduce((a,s)=>a+(Number(s.dur)||30),0);
+const price=s=>s.type==='min'?'dès '+fmtE(s.price):s.type==='range'?fmtE(s.price)+' à '+fmtE(s.max):fmtE(s.price);
+const total=()=>picked().reduce((a,s)=>a+Number(s.price),0);
+const approx=()=>picked().some(s=>s.type!=='fixe');
+const deposit=()=>B.depositFor(picked(),cat.depositPct??30);
+const days=()=>{const out=[],n=cat.maxDays||60,now=new Date();for(let i=0;i<n;i++){const d=new Date(now);d.setDate(d.getDate()+i);out.push(ymd(d))}return out};
+const freeOn=d=>B.slotsFor(cat,d,dur(),busy);
+
+async function init(){
+  const q=new URLSearchParams(location.search);
+  if(q.get('paid')){done(true);return}
+  try{cat=await B.getCatalog()}catch(e){cat=null}
+  if(!cat||!cat.services?.length){V.innerHTML='<h1>Réservation en ligne</h1><div class="empty">La réservation en ligne n\'est pas encore ouverte. Contactez le salon par message.</div>';return}
+  if(cat.closed){V.innerHTML=`<h1>Réservation en ligne</h1><div class="empty">${esc(cat.closedMsg||'La réservation en ligne est fermée pour le moment.')}</div>`;return}
+  if(q.get('cancel'))err='Le paiement a été annulé. Votre créneau n\'est pas réservé, vous pouvez réessayer.';
+  render();
+}
+async function loadBusy(){const d=days();try{busy=await B.getBusy(d[0],d[d.length-1])||[]}catch(e){busy=[]}busy=busy.concat(cat.busy||[])}
+
+function render(){
+  const pr=`<div class="steps">${[1,2,3,4].map(i=>`<i class="${i<=step?'on':''}"></i>`).join('')}</div>${B.mode==='demo'?'<div class="demo">Mode essai : aucune carte n\'est débitée et la demande reste sur cet appareil.</div>':''}`;
+  const back=step>1?'<button class="back" id="bk">‹ Retour</button>':'';
+  if(step===1){
+    V.innerHTML=pr+`<h1>Choisissez vos prestations</h1><p class="sub">Vous pouvez en choisir plusieurs.</p>`+CATS().map(c=>`<h2>${esc(c)}</h2><div class="stack">${cat.services.filter(s=>s.cat===c).map(s=>`<button class="svc" data-s="${esc(s.id)}" aria-pressed="${sel.includes(s.id)}"><span class="ck">${sel.includes(s.id)?'✓':''}</span><span class="grow"><b>${esc(s.name)}</b><span class="tag">${s.dur} min</span></span><span class="num">${esc(price(s))}</span></button>`).join('')}</div>`).join('');
+    V.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const id=b.dataset.s;sel=sel.includes(id)?sel.filter(x=>x!==id):sel.concat(id);time='';render()});
+    barSet(sel.length?`${sel.length} prestation${sel.length>1?'s':''} · ${dur()} min<b>${approx()?'dès ':''}${fmtE(total())}</b>`:'Aucune prestation choisie',!sel.length,'Choisir un créneau',async()=>{await loadBusy();step=2;render()});
+  }
+  if(step===2){
+    const ds=days(); if(!day||!freeOn(day).length)day=ds.find(d=>freeOn(d).length)||'';
+    const sl=day?freeOn(day):[];
+    V.innerHTML=pr+back+`<h1>Choisissez un créneau</h1><p class="sub">Durée prévue : environ ${dur()} min.</p>
+    <div class="days" id="days">${ds.map(d=>{const dt=new Date(d+'T12:00'),ok=freeOn(d).length>0;return `<button class="day" data-d="${d}" aria-pressed="${d===day}" ${ok?'':'disabled'}><small>${dt.toLocaleDateString('fr-FR',{weekday:'short'}).replace('.','')}</small><b>${dt.getDate()}</b><small>${dt.toLocaleDateString('fr-FR',{month:'short'}).replace('.','')}</small></button>`}).join('')}</div>
+    ${day?`<h2>${esc(dLong(day))}</h2><div class="slots">${sl.map(t=>`<button class="slot num" data-t="${t}" aria-pressed="${t===time}">${hh(t)}</button>`).join('')}</div>`:'<div class="empty" style="margin-top:14px">Aucun créneau libre pour ces prestations dans les semaines à venir. Contactez le salon par message.</div>'}`;
+    V.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{day=b.dataset.d;time='';render()});
+    V.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{time=b.dataset.t;render()});
+    const cur=V.querySelector('.day[aria-pressed=true]');if(cur)cur.scrollIntoView({inline:'center',block:'nearest'});
+    barSet(time?`${esc(dLong(day))}<b>${hh(time)}</b>`:'Touchez un horaire',!time,'Continuer',()=>{step=3;render()});
+  }
+  if(step===3){
+    V.innerHTML=pr+back+`<h1>Vos coordonnées</h1><p class="sub">Pour que Sara puisse vous confirmer le rendez-vous.</p><div class="stack">
+    <div class="row"><label class="f grow">Prénom<input id="wF" autocomplete="given-name" value="${esc(who.first)}"></label><label class="f grow">Nom<input id="wL" autocomplete="family-name" value="${esc(who.last)}"></label></div>
+    <label class="f">Téléphone portable<input id="wT" type="tel" autocomplete="tel" inputmode="tel" value="${esc(who.tel)}" placeholder="0692 00 00 00"></label>
+    <label class="f">E-mail (pour le reçu de l'acompte)<input id="wE" type="email" autocomplete="email" value="${esc(who.email)}"></label>
+    <label class="f">Un mot pour Sara (facultatif)<textarea id="wN" rows="3" placeholder="Longueur, couleur actuelle, photo d'inspiration envoyée par message…">${esc(who.note)}</textarea></label></div>`;
+    const rd=()=>{who={first:V.querySelector('#wF').value.trim(),last:V.querySelector('#wL').value.trim(),tel:V.querySelector('#wT').value.trim(),email:V.querySelector('#wE').value.trim(),note:V.querySelector('#wN').value.trim()};
+      const ok=who.first&&who.last&&who.tel.replace(/\D/g,'').length>=9&&/.+@.+\..+/.test(who.email);bar.querySelector('#barBtn').disabled=!ok};
+    V.querySelectorAll('input,textarea').forEach(i=>i.oninput=rd);
+    barSet('Étape 3 sur 4<b>Coordonnées</b>',true,'Continuer',()=>{rd();step=4;render()});rd();
+  }
+  if(step===4){
+    const pct=cat.depositPct??30;
+    V.innerHTML=pr+back+`<h1>Récapitulatif</h1>${err?`<div class="err">${esc(err)}</div>`:''}
+    <div class="card" style="margin-top:10px"><b>${esc(dLong(day))} à ${hh(time)}</b><span class="tag">Environ ${dur()} min · ${esc(who.first)} ${esc(who.last)}</span>
+    <div style="margin-top:10px">${picked().map(s=>`<div class="line"><span class="grow">${esc(s.name)}</span><span class="num">${esc(price(s))}</span></div>`).join('')}
+    <div class="line tot"><span class="grow">Total ${approx()?'estimé, à partir de':''}</span><span class="num">${fmtE(total())}</span></div>
+    <div class="line" style="color:var(--red-text);font-weight:700"><span class="grow">Acompte à régler maintenant (${pct} %)</span><span class="num">${fmtE(deposit())}</span></div></div></div>
+    <div class="stack" style="margin-top:14px">
+      <p class="note" style="margin:0">Votre carte est seulement <b>bloquée</b> pour ${fmtE(deposit())}. Elle n'est débitée que lorsque Sara accepte le rendez-vous, et rien n'est prélevé si elle le refuse. L'acompte est déduit du prix le jour de la prestation.</p>
+      ${cat.policy?`<p class="note" style="margin:0">${esc(cat.policy)}</p>`:''}
+      ${approx()?'<p class="note" style="margin:0">Certaines prestations ont un prix « à partir de » : le prix final dépend de la longueur et de l\'épaisseur des cheveux.</p>':''}
+    </div>`;
+    barSet(`Acompte<b>${fmtE(deposit())}</b>`,sending,sending?'Envoi…':(B.mode==='demo'?'Envoyer la demande':'Payer l\'acompte'),send);
+  }
+  const bk=V.querySelector('#bk');if(bk)bk.onclick=()=>{step--;err='';render()};
+}
+function barSet(sum,disabled,label,fn){bar.hidden=false;document.getElementById('barSum').innerHTML=sum;const b=document.getElementById('barBtn');b.textContent=label;b.disabled=!!disabled;b.onclick=fn}
+
+async function send(){
+  if(sending)return;sending=true;err='';render();
+  const items=picked().map(s=>({id:s.id,name:s.name,price:Number(s.price),type:s.type}));
+  try{
+    const r=await B.createBooking({first:who.first,last:who.last,tel:who.tel,email:who.email,note:who.note,date:day,time,dur:dur(),items,total:total()});
+    if(r&&r.url){location.href=r.url;return}
+    done(false);
+  }catch(e){sending=false;err=e.message==='slot_taken'?'Ce créneau vient d\'être pris. Choisissez-en un autre.':'L\'envoi n\'a pas marché ('+e.message+'). Vérifiez votre connexion et réessayez.';
+    if(e.message==='slot_taken'){await loadBusy();time='';step=2}render()}
+}
+function done(paid){
+  bar.hidden=true;
+  V.innerHTML=`<div class="ok">✓</div><h1 style="text-align:center">Demande envoyée</h1>
+  <p class="sub" style="text-align:center">${paid?'Votre acompte est bloqué sur votre carte. ':''}Sara va regarder votre demande et vous confirmer le rendez-vous par message. ${paid?'La carte ne sera débitée qu\'à ce moment-là.':''}</p>
+  <p class="note" style="text-align:center">Vous pouvez fermer cette page.</p>`;
+}
+init();
+})();
+</script>
+</body>
+</html>

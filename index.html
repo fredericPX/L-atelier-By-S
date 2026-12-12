@@ -184,6 +184,8 @@ nav.tabs svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1
   </div>
 </nav>
 
+<script src="booking-config.js"></script>
+<script src="booking.js"></script>
 <script>
 (function(){
 const KEY='atelier-caisse-v1';
@@ -226,8 +228,10 @@ function seed(){
 }
 let S; try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
 if(!S||!S.services)S=seed();
+const ONLINE_DEF={on:true,hours:{2:[['09:00','18:00']],3:[['09:00','18:00']],4:[['09:00','18:00']],5:[['09:00','18:00']],6:[['09:00','18:00']]},step:30,noticeH:12,maxDays:60,policy:''};
+S.settings.online=Object.assign({},ONLINE_DEF,S.settings.online||{});
 let saveFailed=false;
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S));saveFailed=false}catch(e){if(!saveFailed)toast("Impossible d'enregistrer sur ce téléphone : faites une sauvegarde");saveFailed=true}updBadge()}
+function save(){schedPublish();try{localStorage.setItem(KEY,JSON.stringify(S));saveFailed=false}catch(e){if(!saveFailed)toast("Impossible d'enregistrer sur ce téléphone : faites une sauvegarde");saveFailed=true}updBadge()}
 function updBadge(){const b=document.getElementById('bkBadge');if(!b)return;const has=S.visits.length||S.clients.length;const old=!S.lastBackup||(Date.now()-new Date(S.lastBackup).getTime())>7*864e5;b.hidden=!(has&&old)}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 
@@ -268,6 +272,54 @@ function calc(c){
   return {sv,supp,sunday,sold,adj,parts,auto,total,eligible,mariee,acompte:mariee?Math.round(total*S.settings.acomptePct)/100:0}
 }
 
+/* ---------- Réservation en ligne ---------- */
+const BK=window.AtelierBooking;
+let pubTimer=null, reqs=null, reqsAt=0, reqsErr='';
+function catalogForWeb(){const o=S.settings.online;const from=T;
+  return {services:S.services.filter(s=>!s.hidden&&!s.noOnline).map(s=>({id:s.id,cat:s.cat,name:s.name,price:s.price,max:s.max,type:s.type,dur:s.dur})),
+    hours:o.hours,step:o.step,noticeH:o.noticeH,maxDays:o.maxDays,policy:o.policy,closed:!o.on,depositPct:S.settings.acomptePct,
+    busy:S.appts.filter(a=>a.date>=from&&!a.bid).map(a=>({date:a.date,time:a.time,dur:a.sids.map(svcById).filter(Boolean).reduce((x,s)=>x+s.dur,0)||60})),
+    updatedAt:new Date().toISOString()}}
+function schedPublish(){if(!BK||!BK.signedIn())return;clearTimeout(pubTimer);pubTimer=setTimeout(publishNow,2500)}
+async function publishNow(silent){try{await BK.publishCatalog(catalogForWeb());S.settings.online.publishedAt=new Date().toISOString();localStorage.setItem(KEY,JSON.stringify(S));if(!silent)toast('Page de réservation mise à jour')}catch(e){if(!silent)toast('Mise à jour de la page impossible : '+e.message)}}
+async function loadReqs(force){if(!BK||!BK.signedIn())return;if(!force&&reqs&&Date.now()-reqsAt<60e3)return;
+  try{reqs=await BK.listBookings();reqsErr=''}catch(e){reqsErr=e.message}reqsAt=Date.now();if(tab==='agenda')renderAgenda()}
+const digits=t=>String(t||'').replace(/\D/g,'').replace(/^(262|33)/,'0');
+function reqCard(b){const items=(b.items||[]).map(i=>i.name).join(' + ');const until=new Date(new Date(b.created_at).getTime()+6*864e5);
+  return `<div class="card"><div class="row"><b class="grow">${esc(b.first)} ${esc(b.last)}</b><span class="pill todo">À valider</span></div>
+  <span class="tag">${esc(dLong(b.date))} à ${esc(b.time.replace(':','h'))} · environ ${b.dur} min</span>
+  <p style="margin:6px 0 2px">${esc(items)}</p>
+  <span class="tag">${esc(b.tel)} · ${esc(b.email||'')}</span>
+  ${b.note?`<p class="note" style="margin:6px 0 0">« ${esc(b.note)} »</p>`:''}
+  <p class="note" style="margin:6px 0 0">Acompte ${fmtE(b.deposit)} ${BK.payment==='stripe'?'bloqué sur la carte, débité si vous acceptez. Répondez avant le '+esc(until.toLocaleDateString('fr-FR',{day:'numeric',month:'long'}))+', sinon la carte est libérée.':'à recevoir par Wero.'}</p>
+  ${clash(b)?'<p class="note" style="margin:6px 0 0;color:var(--red-text)">Attention : ce créneau chevauche un rendez-vous déjà dans l\'agenda.</p>':''}
+  <div class="row" style="margin-top:8px"><button class="btn sm pri" data-acc="${esc(b.id)}">Accepter</button><button class="btn sm ghost" data-ref="${esc(b.id)}">Refuser</button></div></div>`}
+function clash(b){const a0=BK.toMin(b.time),a1=a0+(Number(b.dur)||60);return S.appts.some(a=>a.date===b.date&&a.bid!==b.id&&(()=>{const m=BK.toMin(a.time),e=m+(a.sids.map(svcById).filter(Boolean).reduce((x,s)=>x+s.dur,0)||60);return a0<e&&a1>m})())}
+function bindReqs(){
+  V.querySelectorAll('[data-acc]').forEach(btn=>btn.onclick=async()=>{const b=reqs.find(x=>x.id===btn.dataset.acc);btn.disabled=true;btn.textContent='Validation…';
+    try{await BK.decide(b.id,true)}catch(e){toast('Échec : '+e.message);btn.disabled=false;btn.textContent='Accepter';return}
+    let c=S.clients.find(x=>digits(x.tel)&&digits(x.tel)===digits(b.tel));
+    if(!c){c={id:nid('c'),first:b.first,last:b.last,tel:b.tel,notes:''};S.clients.push(c)}
+    const sids=(b.items||[]).map(i=>(svcById(i.id)||S.services.find(s=>s.name===i.name))?.id).filter(Boolean);
+    const a={id:nid('a'),cid:c.id,date:b.date,time:b.time,sids,sms:false,bid:b.id,deposit:Number(b.deposit)||0,note:b.note||''};S.appts.push(a);save();
+    b.status='accepted';selDay=b.date;render();
+    replySheet(b,true)});
+  V.querySelectorAll('[data-ref]').forEach(btn=>btn.onclick=async()=>{if(!btn.dataset.arm){btn.dataset.arm='1';btn.textContent='Confirmer le refus';btn.classList.add('red');return}
+    const b=reqs.find(x=>x.id===btn.dataset.ref);btn.disabled=true;
+    try{await BK.decide(b.id,false)}catch(e){toast('Échec : '+e.message);btn.disabled=false;return}
+    b.status='refused';render();replySheet(b,false)});
+}
+function replySheet(b,ok){const j=new Date(b.date+'T12:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}),h=b.time.replace(':','h');
+  const txt=ok?`Bonjour ${b.first}, votre rendez-vous du ${j} à ${h} à L'atelier by S. est confirmé. Votre acompte de ${fmtE(b.deposit)} sera déduit le jour J. À bientôt !`
+    :`Bonjour ${b.first}, désolée, je ne peux pas vous recevoir le ${j} à ${h}. Votre carte n'a pas été débitée. N'hésitez pas à choisir un autre créneau.`;
+  sheet(`<h1>${ok?'Rendez-vous accepté':'Demande refusée'}</h1><p class="sub">Prévenez ${esc(b.first)} par SMS :</p><div class="smsbox">${esc(txt)}</div>
+  <div class="stack" style="margin-top:14px"><a class="btn pri block" style="text-align:center;text-decoration:none" href="sms:${esc(String(b.tel).replace(/\s/g,''))}?&body=${encodeURIComponent(txt)}">Ouvrir Messages avec ce texte</a><button class="btn block ghost" data-x>Fermer</button></div>`,(el,close)=>{el.querySelector('[data-x]').onclick=close})}
+function reqSection(){if(!BK)return '';
+  if(!BK.signedIn())return '';
+  const pend=(reqs||[]).filter(b=>b.status==='pending');
+  return `<h2>Demandes en ligne${pend.length?' · '+pend.length:''}</h2><div class="stack">${reqsErr?`<div class="empty">Impossible de charger les demandes (${esc(reqsErr)}). <button class="btn sm" data-rl>Réessayer</button></div>`:
+    reqs===null?'<div class="empty">Chargement des demandes…</div>':pend.length?pend.map(reqCard).join(''):'<div class="empty">Aucune demande à valider.</div>'}</div>`}
+
 /* ---------- Agenda ---------- */
 function weekDays(){const base=addDays(today,weekOff*7);const dow=(base.getDay()+6)%7;const mon=addDays(base,-dow);return [0,1,2,3,4,5].map(i=>ymd(addDays(mon,i)))}
 function renderAgenda(){
@@ -282,6 +334,7 @@ function renderAgenda(){
   <h1>Agenda</h1><p class="sub">${esc(dLong(T))}</p>
   <div class="kpis"><div class="kpi"><span>Encaissé aujourd'hui</span><b class="num">${fmtE(caJ)}</b></div><div class="kpi"><span>Ce mois-ci</span><b class="num">${fmtE(caM)}</b></div></div>
 
+  ${reqSection()}
   <h2>Rappels SMS · ${esc(dLong(tm))}</h2>
   <div class="stack">${rem.length?rem.map(a=>{const c=cliById(a.cid);return `<div class="card row"><div class="grow"><b>${esc(cname(c))}</b><span class="tag">${a.time.replace(':','h')} · ${esc(c?.tel||'pas de numéro')}</span></div>
     ${a.sms?'<span class="pill ok">Envoyé</span>':`<button class="btn sm pri" data-sms="${a.id}">Préparer le SMS</button>`}</div>`}).join(''):'<div class="empty">Aucun rendez-vous demain, donc aucun rappel à envoyer.</div>'}</div>
@@ -292,15 +345,16 @@ function renderAgenda(){
 
   <div class="row" style="margin-top:18px"><h2 class="grow" style="margin:0">${esc(dLong(selDay))}</h2><button class="btn sm pri" data-new>+ Rendez-vous</button></div>
   <div class="stack" style="margin-top:8px">${list.length?list.map(a=>{const c=cliById(a.cid);const sv=a.sids.map(svcById).filter(Boolean);const dur=sv.reduce((x,s)=>x+s.dur,0);
-    return `<div class="card rdv"><div class="h num">${a.time.replace(':','h')}</div><div><b>${esc(cname(c))}</b><span class="tag">${esc(sv.map(s=>s.name).join(' + '))} · environ ${dur} min</span>
+    return `<div class="card rdv"><div class="h num">${a.time.replace(':','h')}</div><div><b>${esc(cname(c))}</b>${a.bid?' <span class="pill ok">En ligne · acompte '+fmtE(a.deposit||0)+'</span>':''}<span class="tag">${esc(sv.map(s=>s.name).join(' + '))} · environ ${dur} min</span>
     <div class="row wrap" style="margin-top:8px">${a.done?'<span class="pill ok">Encaissé</span>':`<button class="btn sm pri" data-start="${a.id}">Démarrer la prestation</button>`}${c?`<button class="btn sm" data-fiche="${c.id}">Fiche</button>`:''}${a.done?'':`<button class="btn sm ghost" data-del="${a.id}">Annuler</button>`}</div></div></div>`}).join(''):'<div class="empty">Aucun rendez-vous ce jour-là.</div>'}</div>`;
   V.querySelectorAll('[data-wk]').forEach(b=>b.onclick=()=>{weekOff+=Number(b.dataset.wk);selDay=weekDays()[0];render()});
   V.querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>{selDay=b.dataset.day;render()});
   V.querySelectorAll('[data-sms]').forEach(b=>b.onclick=()=>smsSheet(b.dataset.sms));
-  V.querySelectorAll('[data-start]').forEach(b=>b.onclick=()=>{const a=S.appts.find(x=>x.id===b.dataset.start);cart=newCart();cart.cid=a.cid;cart.aid=a.id;a.sids.forEach(id=>addSvc(id,true));go('caisse')});
+  V.querySelectorAll('[data-start]').forEach(b=>b.onclick=()=>{const a=S.appts.find(x=>x.id===b.dataset.start);cart=newCart();cart.cid=a.cid;cart.aid=a.id;a.sids.forEach(id=>addSvc(id,true));if(a.deposit)cart.lines.push({kind:'adj',label:'Acompte déjà payé en ligne',amount:-a.deposit,lid:nid('l')});go('caisse')});
   V.querySelectorAll('[data-fiche]').forEach(b=>b.onclick=()=>{openClient=b.dataset.fiche;go('clientes')});
   V.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(!b.dataset.arm){b.dataset.arm='1';b.textContent='Confirmer l\'annulation';b.classList.add('red');return}S.appts=S.appts.filter(x=>x.id!==b.dataset.del);save();toast('Rendez-vous annulé');render()});
   V.querySelector('[data-new]').onclick=()=>apptSheet();
+  bindReqs();const rl=V.querySelector('[data-rl]');if(rl)rl.onclick=()=>loadReqs(true);loadReqs();
 }
 function smsText(a){const c=cliById(a.cid);return S.settings.sms.replace('{prenom}',c?c.first:'').replace('{jour}',new Date(a.date+'T12:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})).replace('{heure}',a.time.replace(':','h'))}
 function smsSheet(id){const a=S.appts.find(x=>x.id===id);const c=cliById(a.cid);const txt=smsText(a);const tel=(c?.tel||'').replace(/\s/g,'');
@@ -568,6 +622,9 @@ function renderTarifs(){
   <button class="btn block" id="addP">+ Ajouter un produit</button>
   <p class="note">${S.products.length?'':'Aucun produit pour l\'instant. '}Laissez le prix vide pour un produit utilisé mais pas vendu.</p></div>
 
+  <h2>Réservation en ligne</h2>
+  ${onlineSettings()}
+
   <h2>Sauvegarde</h2>
   <div class="card stack">
     <p style="margin:0">Les données restent sur ce téléphone. Faites une sauvegarde chaque semaine et gardez le fichier ailleurs (e-mail, Drive, ordinateur).</p>
@@ -589,6 +646,7 @@ function renderTarifs(){
   V.querySelectorAll('[data-pp]').forEach(i=>i.onchange=()=>{const p=S.products.find(x=>x.id===i.dataset.pp);p.sale=i.value===''?null:Number(i.value);save();render()});
   V.querySelector('#addP').onclick=()=>prodSheet();
   V.querySelector('#bkOut').onclick=backupOut;
+  bindOnline();
   V.querySelector('#bkIn').onchange=e=>{const f=e.target.files[0];if(f)backupIn(f);e.target.value=''};
 }
 function svcSheet(s){const isNew=!s;s=s||svc(tarCat,'',0,'fixe');
@@ -652,6 +710,38 @@ function renderVentes(){
       el.querySelector('#dvNo').onclick=close;el.querySelector('#dvOk').onclick=()=>{S.visits=S.visits.filter(x=>x.id!==v.id);save();close();toast('Encaissement supprimé');render()}})});
 }
 
+const DOWS=[[1,'Lundi'],[2,'Mardi'],[3,'Mercredi'],[4,'Jeudi'],[5,'Vendredi'],[6,'Samedi'],[0,'Dimanche']];
+function hourOpts(v){let o='';for(let m=360;m<=1320;m+=30){const t=BK.toHM(m);o+=`<option value="${t}" ${t===v?'selected':''}>${t.replace(':','h')}</option>`}return o}
+function bookUrl(){return location.href.split(/[?#]/)[0].replace(/index\.html$/,'').replace(/\/?$/,'/')+'reserver.html'}
+function onlineSettings(){const o=S.settings.online;
+  if(!BK)return '<div class="empty">Module de réservation absent.</div>';
+  const acct=BK.mode==='demo'?'<p class="note" style="margin:0">Mode essai : les demandes faites sur la page de réservation de <b>ce téléphone</b> arrivent ici. Aucun paiement réel.</p>'
+    :BK.signedIn()?`<div class="row"><span class="grow note">Connectée : les demandes arrivent dans l'Agenda.</span><button class="btn sm ghost" id="oOut">Se déconnecter</button></div>`
+    :`<p class="note" style="margin:0">Connectez-vous pour recevoir les demandes des clientes.</p><label class="f">E-mail<input type="email" id="oEm" autocomplete="username"></label><label class="f">Mot de passe<input type="password" id="oPw" autocomplete="current-password"></label><button class="btn pri block" id="oIn">Se connecter</button>`;
+  return `<div class="card stack">${acct}</div>
+  <div class="stack" style="margin-top:8px">
+    <div class="switch"><span class="grow">Accepter les réservations en ligne</span><input type="checkbox" id="oOn" ${o.on?'checked':''}></div>
+    <div class="card stack"><b>Horaires proposés aux clientes</b>${DOWS.map(([d,n])=>{const h=(o.hours[d]||[])[0];return `<div class="row"><label class="row grow" style="gap:8px"><input type="checkbox" data-od="${d}" ${h?'checked':''} style="width:18px;height:18px;accent-color:var(--green)"> ${n}</label><select data-oa="${d}" ${h?'':'disabled'} style="width:auto;padding:8px 4px 8px 8px">${hourOpts(h?h[0]:'09:00')}</select><select data-ob="${d}" ${h?'':'disabled'} style="width:auto;padding:8px 4px 8px 8px">${hourOpts(h?h[1]:'18:00')}</select></div>`}).join('')}</div>
+    <div class="switch"><span class="grow">Délai minimum avant un rendez-vous (heures)</span><input class="price-in num" type="number" id="oNt" value="${o.noticeH}"></div>
+    <div class="switch"><span class="grow">Réservable jusqu'à (jours à l'avance)</span><input class="price-in num" type="number" id="oMx" value="${o.maxDays}"></div>
+    <label class="f">Conditions affichées aux clientes (annulation, retard…)<textarea id="oPo" rows="2" placeholder="Ex. : en cas d'annulation moins de 48 h avant, l'acompte est conservé.">${esc(o.policy)}</textarea></label>
+    <p class="note" style="margin:0">L'acompte en ligne est de ${S.settings.acomptePct} % (réglage « Acompte » ci-dessus). Les prestations masquées n'apparaissent pas.</p>
+    <label class="f">Lien à partager (Instagram, WhatsApp…)<input readonly id="oUrl" value="${esc(bookUrl())}"></label>
+    <div class="row"><button class="btn grow" id="oCp">Copier le lien</button><button class="btn grow" id="oPub" ${BK.signedIn()?'':'disabled'}>Mettre la page à jour</button></div>
+  </div>`}
+function bindOnline(){const o=S.settings.online;const q=x=>V.querySelector(x);if(!q('#oOn'))return;
+  q('#oOn').onchange=e=>{o.on=e.target.checked;save();toast(o.on?'Réservations ouvertes':'Réservations fermées')};
+  V.querySelectorAll('[data-od]').forEach(i=>i.onchange=()=>{const d=i.dataset.od;if(i.checked)o.hours[d]=[[q(`[data-oa="${d}"]`).value,q(`[data-ob="${d}"]`).value]];else delete o.hours[d];save();render()});
+  V.querySelectorAll('[data-oa],[data-ob]').forEach(i=>i.onchange=()=>{const d=i.dataset.oa||i.dataset.ob;const a=q(`[data-oa="${d}"]`).value,b=q(`[data-ob="${d}"]`).value;if(a>=b){toast('L\'heure de fin doit être après le début');render();return}o.hours[d]=[[a,b]];save();toast('Horaires enregistrés')});
+  q('#oNt').onchange=e=>{o.noticeH=Math.max(0,Number(e.target.value)||0);save()};
+  q('#oMx').onchange=e=>{o.maxDays=Math.min(365,Math.max(1,Number(e.target.value)||60));save()};
+  q('#oPo').onchange=e=>{o.policy=e.target.value.trim();save();toast('Conditions enregistrées')};
+  q('#oCp').onclick=()=>{try{navigator.clipboard.writeText(bookUrl()).then(()=>toast('Lien copié'),()=>{q('#oUrl').select();toast('Lien sélectionné')})}catch(e){q('#oUrl').select()}};
+  q('#oPub').onclick=()=>publishNow();
+  const inB=q('#oIn');if(inB)inB.onclick=async()=>{inB.disabled=true;try{await BK.signIn(q('#oEm').value.trim(),q('#oPw').value);toast('Connectée');await publishNow(true);reqs=null;loadReqs(true);render()}catch(e){toast(e.message);inB.disabled=false}};
+  const out=q('#oOut');if(out)out.onclick=()=>{BK.signOut();reqs=null;render()};
+}
+
 /* ---------- Navigation ---------- */
 function go(t){tab=t;render();window.scrollTo(0,0)}
 function render(){
@@ -665,6 +755,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ymd(new D
 if('serviceWorker' in navigator&&window.isSecureContext){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 updBadge();
 render();
+if(BK&&BK.signedIn())publishNow(true);
 })();
 </script>
 </body>
