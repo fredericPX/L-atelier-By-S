@@ -203,29 +203,32 @@ function svc(cat,name,price,type,o){return Object.assign({id:nid('s'),cat,name,p
 function seed(){
   const S={
     services:[
-      svc(CATS[0],'Brushing cheveux courts',24,'fixe',{dur:30}),svc(CATS[0],'Brushing mi-longs',30,'fixe',{dur:40}),svc(CATS[0],'Brushing longs',36,'fixe',{dur:45}),
-      svc(CATS[0],'Coupe + brushing courts',42,'fixe',{dur:45}),svc(CATS[0],'Coupe + brushing mi-longs',48,'fixe',{dur:60}),svc(CATS[0],'Coupe + brushing longs',54,'fixe',{dur:70}),
-      svc(CATS[0],'Coupe homme',26,'fixe',{dur:30}),svc(CATS[0],'Coupe enfant (-12 ans)',15,'fixe',{dur:20}),svc(CATS[0],'Frange seule',15,'fixe',{dur:15,frange:true}),
-      svc(CATS[1],'Racines + brushing',66,'fixe',{dur:90}),svc(CATS[1],'Racines + coupe + brushing',84,'fixe',{dur:105}),
-      svc(CATS[1],'Couleur tête entière + brushing',84,'fixe',{dur:105,supp:true}),svc(CATS[1],'Couleur tête entière + coupe + brushing',102,'fixe',{dur:120,supp:true}),
-      svc(CATS[1],'Patine / gloss',36,'fixe',{dur:30}),
-      svc(CATS[2],'Mèches demi-tête',72,'fixe',{dur:120,supp:true}),svc(CATS[2],'Mèches tête entière',96,'fixe',{dur:150,supp:true}),
-      svc(CATS[2],'Balayage (brushing compris)',102,'fixe',{dur:150,supp:true}),svc(CATS[2],'Balayage + coupe + brushing',126,'fixe',{dur:165,supp:true}),
-      svc(CATS[2],'Ombré hair',120,'min',{dur:180,supp:true}),
-      svc(CATS[3],'Permanente',84,'min',{dur:120}),svc(CATS[3],'Défrisage',84,'min',{dur:120}),svc(CATS[3],'Lissage',108,'min',{dur:180}),
-      svc(CATS[4],'Soin express',12,'fixe',{dur:10}),svc(CATS[4],'Soin profond',15,'range',{max:25,dur:20}),svc(CATS[4],'Soin reconstructeur',30,'fixe',{dur:30}),
-      svc(CATS[5],'Attache / coiffure',48,'min',{dur:45}),svc(CATS[5],'Chignon',66,'min',{dur:60}),
-      svc(CATS[5],'Coiffure mariée',108,'min',{dur:90,mariee:true}),svc(CATS[5],'Essai mariée + jour J',168,'min',{dur:180,mariee:true})
+      svc(CATS[0],'Brushing cheveux courts',35,'fixe',{dur:30}),svc(CATS[0],'Brushing mi-longs',40,'fixe',{dur:40}),svc(CATS[0],'Brushing longs',47,'fixe',{dur:45}),
+      svc(CATS[0],'Coupe + brushing courts',55,'fixe',{dur:45}),svc(CATS[0],'Coupe + brushing mi-longs',62,'fixe',{dur:60}),svc(CATS[0],'Coupe + brushing longs',72,'fixe',{dur:70}),
+      svc(CATS[0],'Coupe homme',26,'fixe',{dur:30}),svc(CATS[0],'Coupe enfant (-12 ans)',20,'fixe',{dur:20}),svc(CATS[0],'Frange seule',15,'fixe',{dur:15,frange:true}),
+      svc(CATS[1],'Racines + brushing',85,'fixe',{dur:90}),svc(CATS[1],'Racines + coupe + brushing',110,'fixe',{dur:105}),
+      svc(CATS[1],'Couleur tête entière + brushing',130,'fixe',{dur:105,supp:true}),svc(CATS[1],'Couleur tête entière + coupe + brushing',150,'fixe',{dur:120,supp:true}),
+      svc(CATS[1],'Patine / gloss',50,'fixe',{dur:30}),
+      svc(CATS[2],'Mèches demi-tête',110,'fixe',{dur:120,supp:true}),svc(CATS[2],'Mèches tête entière',150,'fixe',{dur:150,supp:true}),
+      svc(CATS[2],'Balayage (brushing compris)',180,'fixe',{dur:150,supp:true}),svc(CATS[2],'Balayage + coupe + brushing',210,'fixe',{dur:165,supp:true}),
+      svc(CATS[2],'Ombré hair',200,'min',{dur:180,supp:true}),
+      svc(CATS[3],'Permanente',84,'min',{dur:120}),svc(CATS[3],'Défrisage',84,'min',{dur:120}),svc(CATS[3],'Lissage',180,'min',{dur:180}),
+      svc(CATS[4],'Soin express',12,'fixe',{dur:10}),svc(CATS[4],'Soin profond',20,'range',{max:30,dur:20}),svc(CATS[4],'Soin reconstructeur',45,'fixe',{dur:30}),
+      svc(CATS[5],'Attache / coiffure',60,'min',{dur:45}),svc(CATS[5],'Chignon',80,'min',{dur:60}),
+      svc(CATS[5],'Coiffure mariée',200,'min',{dur:90,mariee:true}),svc(CATS[5],'Essai mariée + jour J',250,'min',{dur:180,mariee:true})
     ],
     products:[],
     settings:{suppMin:15,suppMax:25,sundayPct:10,acomptePct:30,weroTel:'0692009270',
       sms:"Bonjour {prenom}, petit rappel de votre rendez-vous demain {jour} à {heure} à L'atelier by S. Pour décaler, répondez à ce message. À demain !"},
-    clients:[], visits:[], appts:[], lastBackup:null
+    clients:[], visits:[], appts:[], lastBackup:null, priceRev:2
   };
   return S;
 }
 let S; try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
 if(!S||!S.services)S=seed();
+// Tarifs 2026-12 (rapprochement salon Hann Adorée) : ne change que les prix restés à l'ancienne valeur par défaut
+if((S.priceRev||1)<2){const P={"Brushing cheveux courts": [24, 35], "Brushing mi-longs": [30, 40], "Brushing longs": [36, 47], "Coupe + brushing courts": [42, 55], "Coupe + brushing mi-longs": [48, 62], "Coupe + brushing longs": [54, 72], "Coupe enfant (-12 ans)": [15, 20], "Racines + brushing": [66, 85], "Racines + coupe + brushing": [84, 110], "Couleur tête entière + brushing": [84, 130], "Couleur tête entière + coupe + brushing": [102, 150], "Patine / gloss": [36, 50], "Mèches demi-tête": [72, 110], "Mèches tête entière": [96, 150], "Balayage (brushing compris)": [102, 180], "Balayage + coupe + brushing": [126, 210], "Ombré hair": [120, 200], "Lissage": [108, 180], "Soin profond": [15, 20, 25, 30], "Soin reconstructeur": [30, 45], "Attache / coiffure": [48, 60], "Chignon": [66, 80], "Coiffure mariée": [108, 200], "Essai mariée + jour J": [168, 250]};
+  S.services.forEach(x=>{const r=P[x.name];if(r&&x.price===r[0]){x.price=r[1];if(r[2]!=null&&x.max===r[2])x.max=r[3]}});S.priceRev=2;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 let saveFailed=false;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));saveFailed=false}catch(e){if(!saveFailed)toast("Impossible d'enregistrer sur ce téléphone : faites une sauvegarde");saveFailed=true}updBadge()}
 function updBadge(){const b=document.getElementById('bkBadge');if(!b)return;const has=S.visits.length||S.clients.length;const old=!S.lastBackup||(Date.now()-new Date(S.lastBackup).getTime())>7*864e5;b.hidden=!(has&&old)}
