@@ -7,7 +7,7 @@ const CFG=Object.assign({mode:'demo',supabaseUrl:'',supabaseKey:'',payment:'stri
 const DEMO_CAT='atelier-booking-demo-catalog', DEMO_BK='atelier-booking-demo-bookings', SESS='atelier-booking-session';
 const uuid=()=>(crypto.randomUUID?crypto.randomUUID():'b'+Date.now().toString(36)+Math.random().toString(36).slice(2,10));
 const jget=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
-const jset=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+const jset=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 
 /* ---- Calculs partagés ---- */
 const toMin=t=>{const [h,m]=t.split(':').map(Number);return h*60+m};

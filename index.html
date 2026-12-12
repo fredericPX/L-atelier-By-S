@@ -300,7 +300,7 @@ function bindReqs(){
     try{await BK.decide(b.id,true)}catch(e){toast('Échec : '+e.message);btn.disabled=false;btn.textContent='Accepter';return}
     let c=S.clients.find(x=>digits(x.tel)&&digits(x.tel)===digits(b.tel));
     if(!c){c={id:nid('c'),first:b.first,last:b.last,tel:b.tel,notes:''};S.clients.push(c)}
-    const sids=(b.items||[]).map(i=>i.id).filter(id=>svcById(id));
+    const sids=(b.items||[]).map(i=>(svcById(i.id)||S.services.find(s=>s.name===i.name))?.id).filter(Boolean);
     const a={id:nid('a'),cid:c.id,date:b.date,time:b.time,sids,sms:false,bid:b.id,deposit:Number(b.deposit)||0,note:b.note||''};S.appts.push(a);save();
     b.status='accepted';selDay=b.date;render();
     replySheet(b,true)});
