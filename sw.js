@@ -1,6 +1,6 @@
 // Garde l'app disponible hors connexion. Changer VERSION à chaque mise à jour.
-const VERSION = 'atelier-v9';
-const FILES = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
+const VERSION = 'atelier-v10';
+const FILES = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './booking.js', './booking-config.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
@@ -16,8 +16,14 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
   // Page : réseau d'abord (pour recevoir les mises à jour), cache si hors connexion
   if (req.mode === 'navigate') {
-    e.respondWith(fetch(req).then(r => { const copy = r.clone(); caches.open(VERSION).then(c => c.put('./index.html', copy)); return r; })
-      .catch(() => caches.match('./index.html')));
+    const page = url.pathname.endsWith('/reserver.html') ? './reserver.html' : './index.html';
+    e.respondWith(fetch(req).then(r => { const copy = r.clone(); caches.open(VERSION).then(c => c.put(page, copy)); return r; })
+      .catch(() => caches.match(page)));
+    return;
+  }
+  // Réglages de réservation : réseau d'abord
+  if (url.origin === location.origin && url.pathname.endsWith('/booking-config.js')) {
+    e.respondWith(fetch(req).then(r => { const copy = r.clone(); caches.open(VERSION).then(c => c.put(req, copy)); return r; }).catch(() => caches.match(req)));
     return;
   }
   // Polices Google et fichiers de l'app : cache d'abord
